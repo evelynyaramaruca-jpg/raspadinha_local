@@ -1,0 +1,230 @@
+<html lang="pt-BR"> 
+<head> 
+ <meta charset="UTF-8" /> 
+ <meta name="viewport" content="width=device-width,initial-scale=1" /> 
+ <title>Raspadinha - Offsite C&P 2026</title> 
+ <style> 
+ * { margin: 0; padding: 0; box-sizing: border-box; } 
+ body { 
+ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+ min-height: 100vh; 
+ display: flex; justify-content: center; align-items: center; 
+ padding: 20px; 
+ } 
+ .container { 
+ max-width: 500px; width: 100%; 
+ background: #fff; border-radius: 20px; 
+ box-shadow: 0 20px 60px rgba(0,0,0,0.3); 
+ overflow: hidden; 
+ } 
+ .header { 
+ background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+ color: #fff; padding: 30px 20px; text-align: center; 
+ } 
+ .header h1 { font-size: 28px; margin-bottom: 10px; font-weight: 700; } 
+ .header p { font-size: 16px; opacity: .95; } 
+ .scratch-container { 
+ position: relative; /* cria contexto p/ empilhamento */ 
+ width: 100%; height: 400px; margin: 0; 
+ background: #f8f9fa; 
+ cursor: grab; 
+ } 
+ .scratch-container:active { cursor: grabbing; } 
+ .reveal-content { 
+ position: absolute; inset: 0; 
+ display: flex; flex-direction: column; justify-content: center; align-items: center; 
+ padding: 30px; 
+ background-image: 
+ linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.5)), 
+ url('https://sspark.genspark.ai/cfimages?u1=suUd%2BIA1GcqaJh2xBvxe5bJcJ0gE%2BF9TD0o6s5ojfCKCYvltgFPKn2iwFB9a38VgqRXRPBxfQNg9f1fTXjyrZETUEs7izYk8sweqJoeOGmq5PFrJpf1t6Ygf&u2=BDC8jWqk3ktR7EZI&width=2560'); 
+ background-size: cover; background-position: center; 
+ color: #fff; text-align: center; 
+ } 
+ .reveal-content h2 { 
+ font-size: 24px; margin-bottom: 15px; font-weight: 700; 
+ text-shadow: 2px 2px 4px rgba(0,0,0,0.2); 
+ } 
+ .reveal-content .location { font-size: 18px; font-weight: 600; margin-bottom: 10px; line-height: 1.4; } 
+ .reveal-content .address { font-size: 14px; opacity: .95; margin-bottom: 15px; line-height: 1.5; } 
+ .reveal-content .checkin { font-size: 16px; font-weight: 600; margin-bottom: 20px; padding: 10px 20px; background: rgba(255,255,255,.2); border-radius: 10px; backdrop-filter: blur(10px); } 
+ /* LINK ATRÁS ENQUANTO RASPANDO */ 
+ .reveal-content .explore { 
+ font-size: 14px; margin-top: 10px; padding: 12px 25px; 
+ background: #fff; color: #f5576c; border-radius: 25px; 
+ text-decoration: none; font-weight: 700; display: inline-block; 
+ transition: transform .3s ease; box-shadow: 0 4px 15px rgba(0,0,0,.2); 
+ position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); 
+ z-index: 1; /* atrás do canvas */ 
+ pointer-events: none; /* não clicável enquanto atrás */ 
+ cursor: default; 
+ } 
+ .reveal-content .explore:hover { 
+ transform: translateX(-50%) scale(1.05); 
+ } 
+ /* CANVAS POR CIMA */ 
+ #scratchCanvas { 
+ position: absolute; inset: 0; 
+ width: 100%; height: 100%; 
+ pointer-events: auto; /* recebe os eventos enquanto ativo */ 
+ z-index: 3; /* acima do botão */ 
+ } 
+ /* Ao concluir, canvas deixa de interceptar cliques */ 
+ #scratchCanvas.completed { pointer-events: none; } 
+ .instructions { 
+ padding: 20px; text-align: center; 
+ background: #f8f9fa; color: #666; font-size: 14px; 
+ } 
+ .instructions.hidden { display: none; } 
+ .emoji { font-size: 40px; margin-bottom: 15px; animation: bounce 2s infinite; } 
+ @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} } 
+ .progress-bar { 
+ position: absolute; bottom: 0; left: 0; width: 0%; height: 4px; 
+ background: linear-gradient(90deg, #667eea 0%, #764ba2 100%); 
+ transition: width .3s ease; z-index: 10; 
+ } 
+ </style> 
+</head> 
+<body> 
+ <div class="container"> 
+ <div class="header"> 
+ <h1>🎉 Offsite C&P 2026</h1> 
+ <p>Raspe para descobrir o local do evento!</p> 
+ </div> 
+ <div class="scratch-container" id="scratchContainer"> 
+ <div class="reveal-content"> 
+ <div class="emoji">🏨</div> 
+ <h2>📍 Local Revelado!</h2> 
+ <div class="location">Tauá Resort & Convention Atibaia</div> 
+ <div class="address"> 
+ SP - 065, Rod. Dom Pedro I, Km 86<br> 
+ Atibaia, São Paulo<br> 
+ CEP: 12952-729 - Brasil 
+ </div> 
+ <div class="checkin">⏰ Check-in: a partir das 16h</div> 
+ <!-- Link: atrás enquanto raspando --> 
+ <a id="tourLink" 
+ href="https://my.matterport.com/show/?m=rpoCummGNWk" 
+ class="explore" 
+ target="_blank" 
+ rel="noopener noreferrer" 
+ aria-label="Clique para fazer um tour virtual pelo hotel"> 
+ 🏨 Clique aqui para fazer um tour virtual pelo hotel 
+ </a> 
+ </div> 
+ <canvas id="scratchCanvas"></canvas> 
+ <div class="progress-bar" id="progressBar"></div> 
+ </div> 
+ <div class="instructions" id="instructions"> 
+ 👆 Use o dedo ou mouse para raspar e revelar o local! 
+ </div> 
+ </div> 
+ <script> 
+ const canvas = document.getElementById('scratchCanvas'); 
+ const ctx = canvas.getContext('2d'); 
+ const container = document.getElementById('scratchContainer'); 
+ const instructions = document.getElementById('instructions'); 
+ const progressBar = document.getElementById('progressBar'); 
+ const tourLink = document.getElementById('tourLink'); 
+ let isDrawing = false; 
+ let scratched = 0; 
+ const threshold = 50; // % para revelar automaticamente 
+ // Configurar canvas 
+ function setupCanvas() { 
+ const rect = container.getBoundingClientRect(); 
+ canvas.width = rect.width; 
+ canvas.height = rect.height; 
+ // Redefine o modo de composição a cada setup 
+ ctx.globalCompositeOperation = 'source-over'; 
+ // Efeito prateado 
+ const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height); 
+ gradient.addColorStop(0, '#E8E8E8'); 
+ gradient.addColorStop(0.25, '#FFFFFF'); 
+ gradient.addColorStop(0.5, '#C0C0C0'); 
+ gradient.addColorStop(0.75, '#FFFFFF'); 
+ gradient.addColorStop(1, '#E8E8E8'); 
+ ctx.fillStyle = gradient; 
+ ctx.fillRect(0, 0, canvas.width, canvas.height); 
+ // Texto 
+ ctx.fillStyle = '#888'; 
+ ctx.font = 'bold 24px Arial'; 
+ ctx.textAlign = 'center'; 
+ ctx.textBaseline = 'middle'; 
+ ctx.fillText('RASPE AQUI', canvas.width / 2, canvas.height / 2 - 20); 
+ ctx.font = '18px Arial'; 
+ ctx.fillText('👆', canvas.width / 2, canvas.height / 2 + 20); 
+ } 
+ setupCanvas(); 
+ window.addEventListener('resize', () => { 
+ // Se desejar manter o progresso ao redimensionar, você pode salvar/restaurar imagem do canvas. 
+ setupCanvas(); 
+ }); 
+ // Raspar 
+ function scratch(x, y) { 
+ ctx.globalCompositeOperation = 'destination-out'; 
+ ctx.beginPath(); 
+ ctx.arc(x, y, 30, 0, Math.PI * 2); 
+ ctx.fill(); 
+ } 
+ // % raspada 
+ function calculateScratched() { 
+ const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height); 
+ const pixels = imageData.data; 
+ let transparent = 0; 
+ for (let i = 3; i < pixels.length; i += 4) { 
+ if (pixels[i] < 128) transparent++; 
+ } 
+ return (transparent / (pixels.length / 4)) * 100; 
+ } 
+ // Revelar completamente 
+ function revealAll() { 
+ ctx.clearRect(0, 0, canvas.width, canvas.height); 
+ canvas.classList.add('completed'); // canvas para de interceptar clique 
+ instructions.classList.add('hidden'); 
+ progressBar.style.width = '100%'; 
+ // Reativar clique no link (e cursor) 
+ if (tourLink) { 
+ tourLink.style.pointerEvents = 'auto'; 
+ tourLink.style.cursor = 'pointer'; 
+ // Se quiser que ele apareça por cima quando concluir: 
+ // tourLink.style.zIndex = '5'; 
+ } 
+ } 
+ // Mouse 
+ canvas.addEventListener('mousedown', (e) => { 
+ isDrawing = true; 
+ const rect = canvas.getBoundingClientRect(); 
+ scratch(e.clientX - rect.left, e.clientY - rect.top); 
+ }); 
+ canvas.addEventListener('mousemove', (e) => { 
+ if (!isDrawing) return; 
+ const rect = canvas.getBoundingClientRect(); 
+ scratch(e.clientX - rect.left, e.clientY - rect.top); 
+ scratched = calculateScratched(); 
+ progressBar.style.width = scratched + '%'; 
+ if (scratched > threshold) revealAll(); 
+ }); 
+ canvas.addEventListener('mouseup', () => { isDrawing = false; }); 
+ canvas.addEventListener('mouseleave', () => { isDrawing = false; }); 
+ // Touch 
+ canvas.addEventListener('touchstart', (e) => { 
+ e.preventDefault(); 
+ isDrawing = true; 
+ const rect = canvas.getBoundingClientRect(); 
+ const t = e.touches[0]; 
+ scratch(t.clientX - rect.left, t.clientY - rect.top); 
+ }, { passive: false }); 
+ canvas.addEventListener('touchmove', (e) => { 
+ e.preventDefault(); 
+ if (!isDrawing) return; 
+ const rect = canvas.getBoundingClientRect(); 
+ const t = e.touches[0]; 
+ scratch(t.clientX - rect.left, t.clientY - rect.top); 
+ scratched = calculateScratched(); 
+ progressBar.style.width = scratched + '%'; 
+ if (scratched > threshold) revealAll(); 
+ }, { passive: false }); 
+ canvas.addEventListener('touchend', () => { isDrawing = false; }); 
+ </script> 
+</body> 
+</html>
